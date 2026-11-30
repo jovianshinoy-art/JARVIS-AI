@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050b16;color:#e5f7ff;font-family:Arial,sans-serif}
+header{text-align:center;padding:25px;color:#54dfff;letter-spacing:4px}
+.orb{width:145px;height:145px;margin:25px auto;border:3px solid #42dfff;border-radius:50%;display:grid;place-items:center;font-size:40px;box-shadow:0 0 30px #009dff;animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 55px #00c8ff}}
+#status{text-align:center;color:#70dfff}
+#chat{max-width:650px;margin:25px auto;padding:12px}
+.message{padding:13px;margin:10px 0;background:#101e32;border-radius:12px;overflow-wrap:anywhere}
+.user{border-left:3px solid #42dfff}
+.jarvis{border-left:3px solid #00ffae}
+.controls{max-width:650px;margin:auto;padding:12px;display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1;min-width:150px;padding:14px;background:#101e32;color:white;border:1px solid #28617c;border-radius:10px}
+button{padding:13px;background:#063c59;border:1px solid #42dfff;color:white;border-radius:10px}
+</style>
+</head>
+<body>
+<header><h1>J.A.R.V.I.S</h1><p>PERSONAL AI SYSTEM</p></header>
+<div class="orb">J</div>
+<div id="status">SYSTEM ONLINE</div>
+<div id="chat">
+<div class="message jarvis">JARVIS: Hello! I am ready. How can I assist you?</div>
+</div>
+<div class="controls">
+<input id="question" placeholder="Talk to JARVIS...">
+<button onclick="sendMessage()">SEND</button>
+<button onclick="listen()">🎙️</button>
+</div>
+<div class="controls">
+<button onclick="showNotes()">MY MEMORY</button>
+<button onclick="clearChat()">CLEAR CHAT</button>
+</div>
+<script>
+const chat=document.getElementById("chat");
+const input=document.getElementById("question");
+const statusText=document.getElementById("status");
+
+function addMessage(text,type){
+const div=document.createElement("div");
+div.className="message "+type;
+div.textContent=text;
+chat.appendChild(div);
+}
+
+function speak(text){
+if(!("speechSynthesis" in window))return;
+speechSynthesis.cancel();
+const speech=new SpeechSynthesisUtterance(text);
+speech.lang="en-IN";
+speechSynthesis.speak(speech);
+}
+
+function localCommand(text){
+const cmd=text.toLowerCase();
+if(cmd.startsWith("remember ")){
+const notes=JSON.parse(localStorage.getItem("jarvis_notes")||"[]");
+notes.push(text.substring(9));
+localStorage.setItem("jarvis_notes",JSON.stringify(notes));
+return "Your note has been saved on this device.";
+}
+if(cmd==="show my notes"){
+const notes=JSON.parse(localStorage.getItem("jarvis_notes")||"[]");
+return notes.length?notes.join(". "):"You have no saved notes.";
+}
+if(cmd==="hello")return "Hello! All systems are ready.";
+return null;
+}
+
+function sendMessage(){
+const text=input.value.trim();
+if(!text)return;
+addMessage("YOU: "+text,"user");
+input.value="";
+statusText.textContent="PROCESSING...";
+const answer=localCommand(text);
+const reply=answer||"I received your message. My cloud AI brain will be connected in the next stage.";
+addMessage("JARVIS: "+reply,"jarvis");
+speak(reply);
+statusText.textContent="SYSTEM ONLINE";
+}
+
+function listen(){
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){statusText.textContent="Voice unavailable. Try keyboard dictation.";return;}
+const recognition=new SR();
+recognition.lang="en-IN";
+recognition.onstart=()=>statusText.textContent="LISTENING...";
+recognition.onresult=e=>{input.value=e.results[0][0].transcript;sendMessage();};
+recognition.onerror=()=>statusText.textContent="VOICE ERROR";
+recognition.onend=()=>statusText.textContent="SYSTEM ONLINE";
+recognition.start();
+}
+
+function showNotes(){
+const notes=JSON.parse(localStorage.getItem("jarvis_notes")||"[]");
+addMessage("JARVIS MEMORY: "+(notes.join(" | ")||"No notes saved."),"jarvis");
+}
+
+function clearChat(){chat.innerHTML="";}
+input.addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage();});
+</script>
+</body>
+</html>
