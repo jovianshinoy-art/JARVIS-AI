@@ -72,17 +72,26 @@ if(cmd==="hello")return "Hello! All systems are ready.";
 return null;
 }
 
-function sendMessage(){
-const text=input.value.trim();
-if(!text)return;
-addMessage("YOU: "+text,"user");
-input.value="";
-statusText.textContent="PROCESSING...";
-const answer=localCommand(text);
-const reply=answer||"I received your message. My cloud AI brain will be connected in the next stage.";
-addMessage("JARVIS: "+reply,"jarvis");
-speak(reply);
-statusText.textContent="SYSTEM ONLINE";
+input.value = "";
+    statusText.textContent = "THINKING...";
+
+    try {
+        const answer = localCommand(text);
+        const reply = answer || await sendToJarvis(text);
+
+        addMessage("JARVIS: " + reply, "jarvis");
+        speak(reply);
+
+        statusText.textContent = "ONLINE";
+    } catch (error) {
+        console.error(error);
+
+        const reply = "Sorry, I am having trouble connecting to my AI brain.";
+        addMessage("JARVIS: " + reply, "jarvis");
+        speak(reply);
+
+        statusText.textContent = "CONNECTION ERROR";
+    }
 }
 
 function listen(){
@@ -109,20 +118,29 @@ input.addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage();});
 const JARVIS_API = "https://jarvis-ai-brain.jovianshinoy.workers.dev";
 
 async function sendToJarvis(message) {
-  try {
-    const response = await fetch(JARVIS_API, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ message: message })
-    });
+    try {
+        const response = await fetch(JARVIS_API, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: message
+            })
+        });
 
-    const data = await response.json();
-    return data.reply || "I couldn't understand that response.";
-  } catch (error) {
-    return "Connection error. Please try again.";
-  }
+        if (!response.ok) {
+            throw new Error("Server error: " + response.status);
+        }
+
+        const data = await response.json();
+
+        return data.reply || "I couldn't understand that response.";
+
+    } catch (error) {
+        console.error("JARVIS connection error:", error);
+        return "Connection error. Please try again.";
+    }
 }
 </script>
 </body>
