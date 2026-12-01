@@ -105,5 +105,25 @@ addMessage("JARVIS MEMORY: "+(notes.join(" | ")||"No notes saved."),"jarvis");
 function clearChat(){chat.innerHTML="";}
 input.addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage();});
 </script>
+<script>
+const JARVIS_API = "https://jarvis-ai-brain.jovianshinoy.workers.dev";
+
+async function sendToJarvis(message) {
+  try {
+    const response = await fetch(JARVIS_API, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message: message })
+    });
+
+    const data = await response.json();
+    return data.reply || "I couldn't understand that response.";
+  } catch (error) {
+    return "Connection error. Please try again.";
+  }
+}
+</script>
 </body>
 </html>
